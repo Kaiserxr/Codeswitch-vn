@@ -1,0 +1,23 @@
+# Test set B: informal chat-style sentences typed WITHOUT accent marks. Never used for training.
+# *word = EN, plain = VI. Teencode (ko = không, dc = được, r = rồi, j = gì, vs = với, ns = nói) counts as VI.
+# Tricky on purpose: to (to = big), me (mẹ), an (ăn), do (đó), no (nó), can (cần), the (thể), that (thật).
+toi nay *team minh phai *meeting de chot *slide
+ko biet mai co *quiz ko nua
+me minh noi *weekend nay ve que an gio
+cai *laptop nay to qua bo vo *backpack ko vua
+dc r de minh *check lai *email
+ban *free ko di *cafe vs minh
+hom qua minh *fail bai *midterm buon ghe
+sao ban ko *reply tin nhan cua minh
+*professor do kho tinh lam
+no *block minh tren *facebook r
+minh can *update cai *app nay
+co the cho minh muon cai *charger ko
+di *gym xong an *pizza thi cung nhu ko
+j vay troi tu nhien mua to qua
+con meo nha minh *cute xiu
+ns that la minh ko hieu *assignment nay
+*deadline *project la thu sau tuan nay
+minh *nervous qua mai *interview roi
+*ok de minh hoi *manager xem sao
+*sorry *i *was *busy *last *night

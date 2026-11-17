@@ -12,6 +12,8 @@ Output: hom/VI nay/VI minh/VI co/VI deadline/EN nen/VI phai/VI rush/EN lam/VI
 pip install -r requirements.txt
 python src/tagger.py                              # baseline vs revised accuracy
 python src/tagger.py "Tối nay đi ăn không mình hơi bored"   # tag a sentence
+python src/canvec.py eval                         # test set A (CanVEC)
+python src/evaluate_mine.py                       # test set B (no-accent chat sentences)
 jupyter notebook notebooks/codeswitch_tagger.ipynb          # full walkthrough
 ```
 
@@ -27,3 +29,4 @@ jupyter notebook notebooks/codeswitch_tagger.ipynb          # full walkthrough
 | 2026-11-09 | Baseline tagger + accent-stripping revision |
 | 2026-11-09 | CanVEC loader (`src/canvec.py`) and first test-set A run: baseline 95.8% accented / 83.8% no-accent; revised 89.2% / 88.7% (592 scored words). The revision helps no-accent text but hurts accented text: it now calls short English words (a, it, that, but, to) VI. |
 | 2026-11-09 | Revision 2 (`revised2`): added a `common_en` feature (Oxford English Corpus top-100 list plus be/do/have forms) because the training data has almost no English function words. CanVEC: 94.8% accented / 93.9% no-accent. Internal split: 97.7% / 98.2%. It is now the default for tagging single sentences. Still wrong: that, than, lot, view, and loanwords inside Vietnamese (video, eye contact). |
+| 2026-11-16 | CanVEC labels checked word by word against the transcript (95 sentences, 592 scored words): 0 corrections, so the scores above stand. Added test set B (`data/test_mine.txt`, 20 no-accent chat sentences, 147 words) and `src/evaluate_mine.py`: baseline 81.6%, revised 98.6%, revised2 98.6%. Remaining errors: the (= thể), ns (= nói). |
