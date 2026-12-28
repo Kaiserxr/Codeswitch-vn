@@ -1,6 +1,6 @@
 # Labeling rules (draft 1)
 
-These rules are a draft until we have tried them on 20 real sentences.
+These rules were tried on 20 real sentences first, then used for the 361 test sentences.
 
 ## Marks
 One sentence per line. Put the mark directly in front of the word.
@@ -29,4 +29,4 @@ The sentences are public Facebook comments from UIT-VSMEC (see the README). `pyt
 1. Open `data/real/label_pilot.html` (20 practice sentences), click the words that are not Vietnamese, then download the labels. Use these only to test the rules above.
 2. Open `data/real/label_test.html` (361 sentences) and do the same. Your progress is saved in the browser. If possible, have a second person label part of it and compare.
 3. Do not run the tagger on these sentences first, because its guesses can influence you.
-4. Put the downloaded files in `data/real/` and score the test set once: `python src/compare.py data/real/test_marked.txt`. If we change the model after seeing its errors, it is no longer an unseen test.
+4. Put the downloaded files in `data/real/` and score the test set once: `python src/compare.py data/real/test_marked.txt`. If the model changes after its errors are seen, it is no longer an unseen test.

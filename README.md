@@ -1,6 +1,10 @@
 # Vietnamese–English Code-Switching Tagger
 
-CAI 1000 Capstone Project. Labels every word in a mixed Vietnamese-English sentence as **VI** or **EN**.
+A personal project by Nam Khanh Trinh that labels every word in a mixed Vietnamese-English sentence as **VI** or **EN**.
+
+**Main result:** on 245 real Facebook comments it had never seen, Revision 3 labels 99.3% of words correctly and finds 93% of the English words.
+
+**AI use:** Claude (generative AI) wrote most of the code and drafted the first training sentences. The author labeled the 381 real comments by hand and approved the label corrections Claude suggested.
 
 ```
 Input:  hom nay minh co deadline nen phai rush lam
@@ -23,9 +27,9 @@ To see results in a browser, open `web/index.html`. It runs the model on your co
 
 ## How far to trust the scores
 - **CanVEC labels are rule-made.** A tone-mark rule wrote them and the later check changed nothing, so they are not independent human labels.
-- **CanVEC is not an unseen test for `revised2`.** We added its common-word feature after looking at CanVEC errors, so 94.8% / 93.9% may be a little high.
+- **CanVEC is not an unseen test for `revised2`.** Its common-word feature was added after looking at CanVEC errors, so 94.8% / 93.9% may be a little high.
 - **Test set B is small and AI-drafted.** Claude drafted its 20 sentences as well as the training sentences, so 98.6% is probably too kind.
-- **Next step:** a few hundred real sentences labeled by a person and scored once. See `data/LABELING.md`.
+- **Real comments are the fairest test.** Test set D was labeled by hand and scored once, but only for revision 3. Revision 4 still needs a new labeled set. See `data/LABELING.md`.
 
 ## Data
 - `data/train_marked.txt`: 155 training sentences. Words starting with `*` are English. Drafted with Claude (generative AI) and reviewed by the author.
@@ -47,8 +51,8 @@ Labeled by hand by Nam Khanh Trinh. Claude then pointed out 18 words that broke 
 | Revision 2 | 97.0% | 70.5% |
 
 - In accuracy, the word-list rule and revisions 1 and 2 are too close to separate. The rule finds clearly more English words.
-- 21 of the 44 English words revision 2 missed are "video". Our training data has it once, labeled Vietnamese, which goes against our own labeling rules.
-- We have now seen these errors, so a version that fixes them needs a new test set.
+- 21 of the 44 English words revision 2 missed are "video". The training data had it once, labeled Vietnamese, which goes against the labeling rules.
+- These errors have now been seen, so a version that fixes them needs a new test set.
 
 ### Test set D: 245 more real comments (3,403 scored words)
 Labeled by hand by Nam Khanh Trinh; 54 words that broke the labeling rules were pointed out by Claude and fixed with approval before any model was run. Scored once.
@@ -91,6 +95,6 @@ Revision 3 labels "ns" (nói) English in "ns that la minh ko hieu assignment nay
 | 2026-11-16 | CanVEC labels checked word by word against the transcript (95 sentences, 592 scored words): 0 corrections, so the scores above stand. Added test set B (`data/test_mine.txt`, 20 no-accent chat sentences, 147 words) and `src/evaluate_mine.py`: baseline 81.6%, revised 98.6%, revised2 98.6%. Remaining errors: the (= thể), ns (= nói). |
 | 2026-12-27 | **Correction:** the CanVEC labels are rule-made, and CanVEC was not an unseen test for `revised2`, so its scores are approximate (see "How far to trust the scores"). Added labeling rules (`data/LABELING.md`), a comparison script (`src/compare.py`) and a browser page (`web/`). On test set B a word-list rule with no training scores 88.4%, against 81.6% for the baseline and 98.6% for `revised2`. |
 | 2026-12-27 | Picked 381 real mixed comments from UIT-VSMEC (20 practice, 361 test) and made a click-to-label page. Labels still to be done by a person. |
-| 2026-12-27 | Labeled and scored 116 of the 361 test comments (test set C). The word-list rule finds more English than our models; "video" is labeled wrongly in the training data. |
+| 2026-12-27 | Labeled and scored 116 of the 361 test comments (test set C). The word-list rule finds more English than the models; "video" is labeled wrongly in the training data. |
 | 2026-12-27 | Revision 3: corrected two training labels and added 136 hand-labeled real comments. On 245 unseen real comments (test set D): 99.3%, against 97.4% for the word-list rule and 96.6% for revision 2. |
 | 2026-12-27 | Revision 4: added shorthand copies of the training sentences to fix "ns". Accuracy is about the same as revision 3, with slightly fewer English words found. No unseen test yet. |
