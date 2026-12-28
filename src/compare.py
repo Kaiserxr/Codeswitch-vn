@@ -13,7 +13,7 @@ rule-based method would score close to 100% there without being good.
 import argparse, os, random, re, sys, time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from tagger import COMMON_EN, features, load_marked, no_accent_copy, normalize, strip_accents, train
+from tagger import COMMON_EN, features, load_marked, no_accent_copy, shorthand_copy, normalize, strip_accents, train
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TRAIN = os.path.join(HERE, "..", "data", "train_marked.txt")
@@ -58,13 +58,15 @@ REAL_TRAIN = [os.path.join(os.path.dirname(TEST_B), "real", f) for f in ("pilot_
 WRONG_VI = {"video", "online"}   # labeled VI in train_marked.txt, against data/LABELING.md
 
 
-def revision3_data(train_data):
-    """Training data for revision 3, or None if the real comments are not on this computer."""
+def revision3_data(train_data, shorthand=False):
+    """Training data for revision 3 (or 4, with shorthand copies), or None if the real comments are not on this computer."""
     if not all(os.path.exists(p) for p in REAL_TRAIN):
         return None
     fixed = [(toks, ["EN" if t.lower() in WRONG_VI else lab for t, lab in zip(toks, labs)]) for toks, labs in train_data]
     for path in REAL_TRAIN:
         fixed += load_labeled(path)
+    if shorthand:
+        fixed += shorthand_copy(fixed)
     return fixed + no_accent_copy(fixed)
 
 
@@ -176,9 +178,9 @@ def main():
     versions = [("Baseline", tr, False), ("Revision 1", both, False), ("Revision 2", both, True)]
     rev3 = revision3_data(tr)
     if rev3 and {" ".join(t).lower() for t, _ in rev3}.isdisjoint(" ".join(t).lower() for t in sentences):
-        versions.append(("Revision 3", rev3, True))
+        versions += [("Revision 3", rev3, True), ("Revision 4", revision3_data(tr, shorthand=True), True)]
     else:
-        print("Revision 3 left out: its real training comments are missing, or this file is part of them.")
+        print("Revisions 3 and 4 left out: their real training comments are missing, or this file is part of them.")
 
     results = [("Always Vietnamese", [["VI"] * len(t) for t in sentences], None)]
     start = time.perf_counter()

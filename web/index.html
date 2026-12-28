@@ -122,7 +122,7 @@ li { margin-bottom: .5rem; }
 
   <section id="compare">
     <h2>What each version of the model says</h2>
-    <p class="soft">An outlined word is one where that version disagrees with Revision 3, the current one. Only Revision 3 can label a word “other”, such as haha, a name or a number.</p>
+    <p class="soft">An outlined word is one where that version disagrees with Revision 4, the current one. Only Revisions 3 and 4 can label a word “other”, such as haha, a name or a number.</p>
     <table class="versions"><tbody id="versions"></tbody></table>
   </section>
 
@@ -135,7 +135,8 @@ li { margin-bottom: .5rem; }
       <li>The family conversation comes from the public CanVEC sample. A tone-mark rule wrote its labels, not a person, so those scores are approximate.</li>
       <li>Revision 2 was designed after looking at mistakes on that conversation, so its scores there may be a little high.</li>
       <li>The chat sentences were drafted with AI, like most of the training sentences.</li>
-      <li>The real comments are public Facebook comments from the UIT-VSMEC research dataset (Ho et al., 2019), labeled by hand. Revision 3 learned from the first set, so only the second set tests it fairly.</li>
+      <li>The real comments are public Facebook comments from the UIT-VSMEC research dataset (Ho et al., 2019), labeled by hand. Revisions 3 and 4 learned from the first set.</li>
+      <li>The second set is a fair test for Revision 3, but not for Revision 4, which was made after those results were seen. Revision 4 knows more chat shorthand, such as “ns” for “nói”, but finds slightly fewer English words.</li>
       <li>Both sets of real comments were picked with the same list of English words. Other kinds of text may score lower.</li>
       <li>A dash means a score there would be unfair. The word-list rule uses no training: accents, a list of common English words, and Vietnamese spelling.</li>
     </ul>
@@ -164,7 +165,8 @@ const EXAMPLES = [
   ["No accents", "hom nay minh co deadline nen phai rush lam"],
   ["With accents", "Tối nay đi ăn không mình hơi bored"],
   ["Look-alike words", "me minh noi weekend nay ve que an gio"],
-  ["A mistake", "ns that la minh ko hieu assignment nay"],
+  ["Chat shorthand", "ns that la minh ko hieu assignment nay"],
+  ["A mistake", "sorry i was busy last night"],
 ];
 const data = globalThis.TAGGER_DATA;
 let selected = null, tokens = [], tags = [];
@@ -239,7 +241,7 @@ function render() {
       const label = all[v][k].label, diff = label !== tags[k].label;
       const s = el("span", `mini ${label}${diff ? " diff" : ""}`);
       s.append(el("span", "text", w));
-      s.title = `${LANG[label]}${diff ? ", differs from Revision 3" : ""}`;
+      s.title = `${LANG[label]}${diff ? ", differs from Revision 4" : ""}`;
       cell.append(s, " ");
     });
     row.append(head, cell);
@@ -263,7 +265,7 @@ function results() {
   }
   table.append(top, body);
   const found = (name) => Math.round(data.english[name] * 100) + "%";
-  $("english").textContent = `Most words are Vietnamese, so the share of English words found says more. In the second set of real comments, Revision 3 finds ${found("Revision 3")}, Revision 2 finds ${found("Revision 2")} and the word-list rule finds ${found("Word-list rule")}.`;
+  $("english").textContent = `Most words are Vietnamese, so the share of English words found says more. In the second set of real comments, Revision 4 finds ${found("Revision 4")}, Revision 3 finds ${found("Revision 3")}, Revision 2 finds ${found("Revision 2")} and the word-list rule finds ${found("Word-list rule")}.`;
   $("misses").replaceChildren(...data.misses.map((m) => {
     const li = el("li");
     li.append(el("strong", "", m.word), ` in “${m.sentence}” is ${LANG[m.expected]}, but the model says ${LANG[m.got]}.`);

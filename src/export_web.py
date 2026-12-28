@@ -1,9 +1,9 @@
-"""Train the four models and write web/model.js, so web/index.html can tag text in the browser.
+"""Train the five models and write web/model.js, so web/index.html can tag text in the browser.
 
     python src/export_web.py      run again after changing the training data, features or test sets
 
 No sentence from data/canvec/ or data/real/ is written: only scores, and single words and letter
-pieces that revision 3 learned from the real comments.
+pieces that revisions 3 and 4 learned from the real comments.
 """
 import json, os, sys
 
@@ -40,8 +40,9 @@ def main():
               ("revised2", "Revision 2", train(both, use_lexicon=True))]
     rev3 = revision3_data(tr)
     if rev3 is None or not os.path.exists(REAL_D):
-        raise SystemExit("Revision 3 needs the labeled files in data/real/. See the README.")
+        raise SystemExit("Revisions 3 and 4 need the labeled files in data/real/. See the README.")
     models.append(("revised3", "Revision 3", train(rev3, use_lexicon=True)))
+    models.append(("revised4", "Revision 4", train(revision3_data(tr, shorthand=True), use_lexicon=True)))
 
     if not os.path.exists(CANVEC):
         raise SystemExit("data/canvec/canvec_marked.txt is missing. See the README, then run src/canvec.py prelabel.")
@@ -55,11 +56,11 @@ def main():
     rows = []
     for name, data in tests:
         n = sum(lab != "OTHER" for _, labs in data for lab in labs)
-        # No score where it would be unfair: a tone-mark rule wrote the CanVEC labels, and revision 3
-        # was trained on the first set of real comments.
+        # No score where it would be unfair: a tone-mark rule wrote the CanVEC labels, and revisions 3
+        # and 4 were trained on the first set of real comments.
         rule = None if "conversation" in name else score(data, [[rule_label(w) for w in t] for t, _ in data])[0]
         rows.append({"name": name, "sentences": len(data), "words": n, "rule": rule,
-                     "scores": [None if key == "revised3" and name == "Real comments, first set" else accuracy(m, data)[0]
+                     "scores": [None if key in ("revised3", "revised4") and name == "Real comments, first set" else accuracy(m, data)[0]
                                 for key, _, m in models]})
     guesses = [[rule_label(w) for w in t] for t, _ in real_d]
     english = {"Word-list rule": score(real_d, guesses)[3]["EN"]}

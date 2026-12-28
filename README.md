@@ -69,6 +69,19 @@ Revision 3 uses revision 2's method. Only the training data changed: "video" and
 - Test sets C and D come from the same Facebook dataset and were picked with the same list of English words, so other kinds of text may score lower.
 - The real comments are not in this repo (non-commercial license), so revision 3 can only be rebuilt with the labeled files in `data/real/`. Because the real comments include words marked OTHER, revision 3 can also answer OTHER; that counts as wrong for a Vietnamese or English word.
 
+### Revision 4: chat shorthand
+Revision 3 labels "ns" (nói) English in "ns that la minh ko hieu assignment nay", because "ns" is not in its training data. Revision 4 adds copies of the training sentences with common words swapped for shorthand (nói → ns, không → ko).
+
+| | Revision 3 | Revision 4 |
+|---|---|---|
+| Training comments, 5-fold cross-validation: accuracy / English found | 99.3% / 94.9% | 99.1% / 91.4% |
+| Test set D: accuracy / English found | 99.3% / 93.0% | 99.3% / 92.3% (not an unseen test) |
+| Test set B: accuracy | 98.6% | 98.6% (not an unseen test) |
+| CanVEC, with / without accents (rule-made labels) | 93.4% / 93.1% | 92.2% / 91.9% |
+
+- It gets "ns" right but finds slightly fewer English words, and now misses "night" in "sorry i was busy last night".
+- It was made after seeing the results on test sets B and D, so **99.3% on unseen comments is Revision 3's result**. Revision 4 needs a new labeled set before it has a fair score.
+
 ## Progress log
 | Date | What changed |
 |---|---|
@@ -80,3 +93,4 @@ Revision 3 uses revision 2's method. Only the training data changed: "video" and
 | 2026-12-27 | Picked 381 real mixed comments from UIT-VSMEC (20 practice, 361 test) and made a click-to-label page. Labels still to be done by a person. |
 | 2026-12-27 | Labeled and scored 116 of the 361 test comments (test set C). The word-list rule finds more English than our models; "video" is labeled wrongly in the training data. |
 | 2026-12-27 | Revision 3: corrected two training labels and added 136 hand-labeled real comments. On 245 unseen real comments (test set D): 99.3%, against 97.4% for the word-list rule and 96.6% for revision 2. |
+| 2026-12-27 | Revision 4: added shorthand copies of the training sentences to fix "ns". Accuracy is about the same as revision 3, with slightly fewer English words found. No unseen test yet. |
