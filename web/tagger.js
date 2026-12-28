@@ -35,9 +35,30 @@
     return f;
   }
 
-  // Positive scores point to Vietnamese, negative ones to English.
+  // Models with two labels have one weight per clue: positive points to Vietnamese, negative to English.
+  // Models with three labels have a weight for each. Clues then compare Vietnamese with English, or,
+  // for a word labeled OTHER, compare OTHER with the runner-up.
+  const LABELS = ["EN", "OTHER", "VI"];
+  function tagThree(model, features) {
+    const total = [...model.bias], groups = {};
+    for (const [name, group] of features) {
+      const g = (groups[group] ||= [0, 0, 0]);
+      if (!Object.hasOwn(model.weights, name)) continue;
+      model.weights[name].forEach((w, k) => { g[k] += w; total[k] += w; });
+    }
+    const best = total.indexOf(Math.max(...total));
+    const right = best === 1 ? 1 : 2, left = best === 1 ? (total[0] > total[2] ? 0 : 2) : 0;
+    const clues = { letters: 0, word: 0, mark: 0, near: 0, common: 0 };
+    for (const k in groups) clues[k] = groups[k][right] - groups[k][left];
+    return {
+      label: LABELS[best], sure: 1 / total.reduce((s, x) => s + Math.exp(x - total[best]), 0),
+      clues, bias: model.bias[right] - model.bias[left], left: LABELS[left], right: LABELS[right],
+    };
+  }
+
   function tagWords(model, words, common) {
     return words.map((_, i) => {
+      if (Array.isArray(model.bias)) return tagThree(model, wordFeatures(words, i, model.lexicon, common));
       const clues = { letters: 0, word: 0, mark: 0, near: 0, common: 0 };
       let score = model.bias;
       for (const [name, group] of wordFeatures(words, i, model.lexicon, common)) {
@@ -46,7 +67,7 @@
         score += w;
       }
       const vi = 1 / (1 + Math.exp(-score));
-      return { label: score > 0 ? "VI" : "EN", sure: Math.max(vi, 1 - vi), clues, bias: model.bias };
+      return { label: score > 0 ? "VI" : "EN", sure: Math.max(vi, 1 - vi), clues, bias: model.bias, left: "EN", right: "VI" };
     });
   }
 

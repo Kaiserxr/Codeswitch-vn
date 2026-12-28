@@ -24,8 +24,9 @@ One sentence per line. Put the mark directly in front of the word.
 Label by meaning in the sentence, not by looks: `me` is VI in "me minh noi" (mẹ) and EN in "tell me".
 
 ## Order of work
-1. Collect sentences in `data/real/raw.txt`, exactly as typed. Get permission and remove names. The folder is gitignored.
-2. Label without running the tagger first, because its guesses can influence you.
-3. Use the first 20 only to test these rules (`data/real/pilot_marked.txt`).
-4. Label a separate set of a few hundred as `data/real/test_marked.txt`. If possible, have a second person label part of it and compare.
-5. Score that set once, at the end. If we change the model after seeing its errors, it is no longer an unseen test.
+The sentences are public Facebook comments from UIT-VSMEC (see the README). `python src/make_real_set.py` picks the mixed ones and makes two labeling pages in `data/real/`, which is gitignored.
+
+1. Open `data/real/label_pilot.html` (20 practice sentences), click the words that are not Vietnamese, then download the labels. Use these only to test the rules above.
+2. Open `data/real/label_test.html` (361 sentences) and do the same. Your progress is saved in the browser. If possible, have a second person label part of it and compare.
+3. Do not run the tagger on these sentences first, because its guesses can influence you.
+4. Put the downloaded files in `data/real/` and score the test set once: `python src/compare.py data/real/test_marked.txt`. If we change the model after seeing its errors, it is no longer an unseen test.

@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Label the words</title>
+<style>
+:root { color-scheme: light; --page:#f3f5f8; --sheet:#fff; --ink:#18202c; --soft:#50596a; --line:#9aa5b5;
+  --vi:#1f5fbf; --vit:#e4edfb; --en:#a84300; --ent:#fdeadd; --ot:#50596a; --ott:#e3e7ed; --un:#8a1f5c; --unt:#fae3f0; }
+@media (prefers-color-scheme: dark) { :root { color-scheme: dark; --page:#12161d; --sheet:#1b212b; --ink:#e9edf3; --soft:#a9b3c3; --line:#5a667a;
+  --vi:#8db8ff; --vit:#1d3152; --en:#ffa970; --ent:#472814; --ot:#c3cad6; --ott:#333c4a; --un:#ff9fd2; --unt:#4a1c37; } }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--page); color:var(--ink); font:1rem/1.55 "Be Vietnam Pro","Segoe UI",system-ui,sans-serif; }
+main { max-width:50rem; margin:0 auto; padding:2rem 1rem 3rem; }
+h1 { font-size:1.4rem; margin:0 0 .25rem; } p { margin:0 0 .75rem; max-width:68ch; } .soft { color:var(--soft); }
+#words { display:flex; flex-wrap:wrap; gap:.5rem; align-items:flex-start; min-height:9rem; margin:1.5rem 0; font-size:1.35rem; }
+#words > span { padding:.25rem .1rem; }
+.w { font:inherit; line-height:1.4; max-width:100%; overflow-wrap:anywhere; cursor:pointer; border:2px solid transparent; border-radius:6px; padding:.2rem .5rem; display:flex; flex-direction:column; align-items:center; }
+.w small { font-size:.75rem; font-weight:600; } .w:hover { border-color:currentColor; }
+.VI { color:var(--vi); background:var(--vit); } .EN { color:var(--en); background:var(--ent); }
+.OTHER { color:var(--ot); background:var(--ott); } .UNSURE { color:var(--un); background:var(--unt); }
+.bar { display:flex; flex-wrap:wrap; gap:.6rem; }
+.bar button { font:inherit; min-height:2.75rem; padding:.4rem 1rem; border:1px solid var(--line); border-radius:6px; background:var(--sheet); color:inherit; cursor:pointer; }
+.bar #next { background:var(--vi); border-color:var(--vi); color:var(--page); font-weight:600; }
+.bar button:disabled { opacity:.5; cursor:default; } :focus-visible { outline:2px solid var(--vi); outline-offset:2px; }
+.bar label { display:flex; align-items:center; gap:.4rem; }
+.bar input { font:inherit; width:5rem; min-height:2.75rem; padding:.4rem; border:1px solid var(--line); border-radius:6px; background:var(--sheet); color:inherit; }
+progress { width:100%; accent-color:var(--vi); } ul { padding-left:1.2rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Label the words</h1>
+  <p>Every word starts as Vietnamese. Click a word to change it: Vietnamese, English, other, not sure. Judge by meaning in the sentence.</p>
+  <progress id="bar"></progress>
+  <p class="soft" id="where" role="status"></p>
+  <div id="words"></div>
+  <div class="bar">
+    <button id="back" type="button">Back</button>
+    <button id="next" type="button">Looks right, next</button>
+    <button id="save" type="button">Download labels</button>
+    <label>Go to <input id="go" type="number" min="1"></label>
+  </div>
+  <p class="soft" id="note" role="status" style="margin-top:.75rem"></p>
+  <ul>
+    <li>English: English words and slang, also inside Vietnamese (video, email, lol).</li>
+    <li>Vietnamese: teencode (ko, dc) and Vietnamese spellings of loanwords (cà phê).</li>
+    <li>Other: ok, names, brands, numbers, haha. “per” replaces a person’s name.</li>
+  </ul>
+</main>
+<script>
+const DATA = /*DATA*/null;
+const CYCLE = ["VI", "EN", "OTHER", "UNSURE"], MARK = { VI: "", EN: "*", OTHER: "~", UNSURE: "?" };
+const $ = (id) => document.getElementById(id), key = "labels:" + DATA.file + ":" + DATA.sentences.length;
+const isWord = (t) => /[\p{L}\p{N}_]/u.test(t);
+// Starting label from the rules alone: smileys, numbers, laughter and masked names are OTHER.
+const first = (t, i, all) => /^[:;=]|^[^\p{L}]+$/u.test(t) || /^(per|k{2,}|a?(h[aeiu]+){2,}h?)$/i.test(t)
+  || (t.length === 1 && /^[:;=]$/.test(all[i - 1] || "")) ? "OTHER" : "VI";
+let work = DATA.sentences.map((s) => ({ done: false, labels: s.split(" ").map(first) })), at = 0, keeps = true;
+try {
+  const old = JSON.parse(localStorage.getItem(key));
+  if (old && old.length === work.length && old.every((o, i) => o.labels.length === work[i].labels.length)) work = old;
+} catch { }
+at = Math.max(0, work.findIndex((w) => !w.done));
+let asked = -1, warned = false;
+function store() { try { localStorage.setItem(key, JSON.stringify(work)); } catch { keeps = false; } }
+function show() {
+  const box = $("words"); box.replaceChildren();
+  DATA.sentences[at].split(" ").forEach((t, i) => {
+    if (!isWord(t)) { const s = document.createElement("span"); s.textContent = t; box.append(s); return; }
+    const b = document.createElement("button"), small = document.createElement("small");
+    const paint = () => { const l = work[at].labels[i]; b.className = "w " + l; small.textContent = l === "UNSURE" ? "?" : l; };
+    b.type = "button"; b.append(document.createTextNode(t), small); paint();
+    b.onclick = () => { work[at].labels[i] = CYCLE[(CYCLE.indexOf(work[at].labels[i]) + 1) % 4]; paint(); store(); };
+    box.append(b);
+  });
+  status();
+}
+function status() {
+  const done = work.filter((w) => w.done).length;
+  $("bar").max = work.length; $("bar").value = done;
+  $("where").textContent = `Sentence ${at + 1} of ${work.length}. ${done} checked.`;
+  $("back").disabled = at === 0; $("save").disabled = !done;
+  if (!keeps) $("note").textContent = "This browser is not saving your progress. Download your labels before closing the page.";
+}
+$("next").onclick = () => {
+  if (asked !== at && !work[at].labels.includes("EN")) {
+    asked = at;
+    $("note").textContent = "You marked no English word here. Look once more, then press next again if that is right.";
+    return;
+  }
+  $("note").textContent = "";
+  work[at].done = true; store();
+  if (at < work.length - 1) { at++; show(); }
+  else { status(); $("note").textContent = "That was the last one. Download your labels."; }
+};
+$("back").onclick = () => { at--; $("note").textContent = ""; show(); };
+// Words this person labeled in more than one way. Only their own labels are compared.
+function mixed() {
+  const seen = new Map();
+  DATA.sentences.forEach((s, i) => work[i].done && s.split(" ").forEach((t, k) => {
+    if (!isWord(t)) return;
+    const w = t.toLowerCase(), l = work[i].labels[k];
+    if (!seen.has(w)) seen.set(w, {});
+    (seen.get(w)[l] ||= []).push(i + 1);
+  }));
+  return [...seen].filter(([, by]) => Object.keys(by).length > 1).map(([w, by]) => {
+    const rare = Object.entries(by).sort((a, b) => a[1].length - b[1].length)[0];
+    return `${w} (${rare[0] === "UNSURE" ? "?" : rare[0]} in sentence ${rare[1].slice(0, 5).join(", ")})`;
+  });
+}
+$("save").onclick = () => {
+  const odd = mixed();
+  if (odd.length && !warned) {
+    warned = true;
+    $("note").textContent = `You labeled these words in different ways: ${odd.join("; ")}. That can be right when the meaning differs. Use Back or Go to fix them, or press Download labels again.`;
+    return;
+  }
+  warned = false;
+  const lines = DATA.sentences.flatMap((s, i) => work[i].done
+    ? [s.split(" ").map((t, k) => isWord(t) ? MARK[work[i].labels[k]] + t.replace(/^[*~?#]+/, "") : t.replace(/^#+/, "")).join(" ").trim()] : []);
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob(["# Labeled by hand in label_page.html\n" + lines.join("\n") + "\n"], { type: "text/plain" }));
+  a.download = DATA.file; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  $("note").textContent = `Saved ${lines.length} checked sentences as ${DATA.file} in your Downloads folder.`;
+};
+$("go").max = work.length;
+$("go").onchange = () => {
+  const n = Number($("go").value);
+  if (Number.isInteger(n) && n >= 1 && n <= work.length) { at = n - 1; $("note").textContent = ""; show(); }
+  $("go").value = "";
+};
+show();
+</script>
+</body>
+</html>

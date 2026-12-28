@@ -52,6 +52,22 @@ def load_labeled(path):
     return data
 
 
+# Revision 3 keeps revision 2's method and changes only the training data: two label mistakes are
+# corrected, and 136 real comments (labeled by hand) are added. Chosen before scoring test set D.
+REAL_TRAIN = [os.path.join(os.path.dirname(TEST_B), "real", f) for f in ("pilot_marked.txt", "test_marked.txt")]
+WRONG_VI = {"video", "online"}   # labeled VI in train_marked.txt, against data/LABELING.md
+
+
+def revision3_data(train_data):
+    """Training data for revision 3, or None if the real comments are not on this computer."""
+    if not all(os.path.exists(p) for p in REAL_TRAIN):
+        return None
+    fixed = [(toks, ["EN" if t.lower() in WRONG_VI else lab for t, lab in zip(toks, labs)]) for toks, labs in train_data]
+    for path in REAL_TRAIN:
+        fixed += load_labeled(path)
+    return fixed + no_accent_copy(fixed)
+
+
 def rule_label(word):
     """Word-list rule, no training: tone mark, then common English word, then Vietnamese spelling."""
     w = word.lower()
@@ -157,12 +173,18 @@ def main():
     overlap = sum(" ".join(t).lower() in seen for t in sentences)
     if overlap:
         print(f"WARNING: {overlap} test sentences are also in the training data.")
+    versions = [("Baseline", tr, False), ("Revision 1", both, False), ("Revision 2", both, True)]
+    rev3 = revision3_data(tr)
+    if rev3 and {" ".join(t).lower() for t, _ in rev3}.isdisjoint(" ".join(t).lower() for t in sentences):
+        versions.append(("Revision 3", rev3, True))
+    else:
+        print("Revision 3 left out: its real training comments are missing, or this file is part of them.")
 
     results = [("Always Vietnamese", [["VI"] * len(t) for t in sentences], None)]
     start = time.perf_counter()
     rule = [[rule_label(w) for w in t] for t in sentences]
     results.append(("Word-list rule", rule, time.perf_counter() - start))
-    for name, data, lexicon in [("Baseline", tr, False), ("Revision 1", both, False), ("Revision 2", both, True)]:
+    for name, data, lexicon in versions:
         model = train(data, use_lexicon=lexicon)
         start = time.perf_counter()
         preds = [list(model.predict(features(model, t))) for t in sentences]
