@@ -3,3 +3,5 @@ __pycache__/
 .venv/
 # Third-party data: do not commit, download it yourself (see README)
 data/canvec/
+# Real chat messages: private, never commit
+data/real/

@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Codeswitch tagger</title>
+<meta name="description" content="Labels each word in a mixed Vietnamese and English sentence.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%231f5fbf' d='M0 0h8v16H0z'/%3E%3Cpath fill='%23b34a00' d='M8 0h8v16H8z'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&display=swap">
+<style>
+:root {
+  color-scheme: light;
+  --page: #f3f5f8; --sheet: #ffffff; --ink: #18202c; --soft: #50596a; --line: #cfd6e0;
+  --vi: #1f5fbf; --vi-tint: #e4edfb; --en: #a84300; --en-tint: #fdeadd;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #12161d; --sheet: #1b212b; --ink: #e9edf3; --soft: #a9b3c3; --line: #394354;
+    --vi: #8db8ff; --vi-tint: #1d3152; --en: #ffa970; --en-tint: #472814;
+  }
+}
+* { box-sizing: border-box; }
+::selection { background: var(--vi); color: var(--sheet); }
+body {
+  margin: 0; background: var(--page); color: var(--ink);
+  font: 1rem/1.55 "Be Vietnam Pro", "Segoe UI", system-ui, sans-serif;
+}
+main { max-width: 64rem; margin: 0 auto; padding: 2rem 1rem 4rem; }
+h1 { font-size: 1.5rem; line-height: 1.25; margin: 0 0 .25rem; font-weight: 600; }
+h2 { font-size: 1.2rem; line-height: 1.3; margin: 3rem 0 .5rem; font-weight: 600; text-wrap: balance; }
+h3 { font-size: 1rem; margin: 0 0 .25rem; font-weight: 600; }
+p { margin: 0 0 .75rem; max-width: 68ch; }
+.soft { color: var(--soft); }
+a { color: var(--vi); text-underline-offset: .2em; }
+:focus-visible { outline: 2px solid var(--vi); outline-offset: 2px; }
+
+label { display: block; font-weight: 500; margin: 1.5rem 0 .4rem; }
+textarea {
+  width: 100%; min-height: 5.5rem; padding: .75rem; resize: vertical; caret-color: var(--vi);
+  font: inherit; font-size: 1.1rem; color: inherit; background: var(--sheet);
+  border: 1px solid var(--soft); border-radius: 6px;
+}
+textarea::placeholder { color: var(--soft); opacity: 1; }
+.examples { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-top: .6rem; }
+.examples button {
+  font: inherit; font-size: .9rem; min-height: 2.5rem; padding: .3rem .75rem; cursor: pointer;
+  color: var(--ink); background: transparent; border: 1px solid var(--line); border-radius: 6px;
+}
+.examples button:hover { border-color: var(--soft); background: var(--sheet); }
+
+.result { margin-top: 1.75rem; display: grid; gap: 1.5rem 2.5rem; grid-template-columns: minmax(0, 1.6fr) minmax(16rem, 1fr); align-items: start; }
+.tagged { font-size: 1.45rem; line-height: 1; white-space: pre-wrap; overflow-wrap: anywhere; min-height: 4rem; }
+.word {
+  display: inline-flex; flex-direction: column; align-items: center; vertical-align: top;
+  font: inherit; line-height: 1.45; padding: .15rem .35rem .2rem; margin: 0 0 .5rem; cursor: pointer;
+  border: 2px solid transparent; border-radius: 6px; overflow-wrap: anywhere; max-width: 100%;
+}
+.word small { font-size: .72rem; line-height: 1.3; font-weight: 600; }
+.VI { color: var(--vi); background: var(--vi-tint); }
+.EN { color: var(--en); background: var(--en-tint); }
+.EN .text { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .22em; }
+.word:hover { border-color: currentColor; }
+.word[aria-pressed="true"] { border-color: currentColor; }
+.gap { line-height: 2; }
+.why { min-width: 0; overflow-wrap: anywhere; background: var(--sheet); border: 1px solid var(--line); border-radius: 8px; padding: 1rem 1.1rem 1.1rem; }
+.why p { font-size: .92rem; }
+.clue { display: grid; grid-template-columns: 8.5rem 1fr; gap: .6rem; align-items: center; font-size: .9rem; margin: .45rem 0; }
+.track { position: relative; height: .8rem; background: linear-gradient(var(--soft), var(--soft)) center / 1px 100% no-repeat; }
+.track i { position: absolute; top: 0; bottom: 0; }
+.track .vi { left: 50%; background: var(--vi); }
+.track .en { right: 50%; background: var(--en); }
+.ends { display: flex; justify-content: space-between; font-size: .82rem; margin-left: 9.1rem; font-weight: 500; }
+
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+caption { text-align: left; color: var(--soft); padding-bottom: .5rem; }
+th, td { text-align: left; padding: .6rem 1rem .6rem 0; border-bottom: 1px solid var(--line); vertical-align: top; font-weight: 400; }
+thead th { font-weight: 600; }
+.num { text-align: right; }
+.versions { table-layout: fixed; }
+.versions td { line-height: 2; overflow-wrap: anywhere; }
+.versions th { width: 7rem; font-weight: 500; line-height: 2; }
+.mini { padding: .1rem .3rem; border-radius: 4px; }
+.mini.diff { border: 2px solid currentColor; }
+ul { padding-left: 1.2rem; margin: 0; max-width: 68ch; }
+li { margin-bottom: .5rem; }
+@media (max-width: 46rem) {
+  .result { grid-template-columns: minmax(0, 1fr); }
+  .tagged { font-size: 1.25rem; }
+  .versions th { display: block; width: auto; border: 0; padding-bottom: 0; }
+  .versions td { display: block; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .word, .examples button { transition: border-color .15s ease-out, background-color .15s ease-out; }
+}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Which words are Vietnamese, and which are English?</h1>
+    <p class="soft">Type a mixed sentence and a small model labels each word. It runs on your device, so your text is not sent anywhere.</p>
+  </header>
+
+  <label for="input">Your sentence</label>
+  <textarea id="input" maxlength="2000" spellcheck="false" placeholder="hom nay minh co deadline nen phai rush lam"></textarea>
+  <div class="examples" id="examples"><span class="soft">Try:</span></div>
+
+  <section class="result" aria-label="Result">
+    <div>
+      <div class="tagged" id="tagged"></div>
+      <p class="soft" id="summary" role="status"></p>
+    </div>
+    <aside class="why" id="why" aria-live="polite"></aside>
+  </section>
+
+  <section id="compare">
+    <h2>What each version of the model says</h2>
+    <p class="soft">An outlined word is one where that version disagrees with Revision 2, the current one.</p>
+    <table class="versions"><tbody id="versions"></tbody></table>
+  </section>
+
+  <section>
+    <h2>Test scores</h2>
+    <div class="scroll"><table id="scores"></table></div>
+    <h3 style="margin-top:1.5rem">How far to trust these numbers</h3>
+    <ul>
+      <li>The family conversation comes from the public CanVEC sample. A tone-mark rule wrote its labels, not a person, so those scores are approximate.</li>
+      <li>Revision 2 was designed after looking at mistakes on that conversation, so its scores there may be a little high.</li>
+      <li>The chat sentences were drafted with AI, like the training sentences. Real messages are probably harder.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Chat sentences it still gets wrong</h2>
+    <ul id="misses"></ul>
+  </section>
+</main>
+
+<script src="model.js"></script>
+<script src="tagger.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => {
+  const node = document.createElement(tag);
+  if (cls) node.className = cls;
+  if (text !== undefined) node.textContent = text;
+  return node;
+};
+const LANG = { VI: "Vietnamese", EN: "English" };
+const CLUES = { letters: "Letter patterns", word: "The word itself", mark: "Accent mark", near: "Nearby words", common: "Common English" };
+const EXAMPLES = [
+  ["No accents", "hom nay minh co deadline nen phai rush lam"],
+  ["With accents", "Tối nay đi ăn không mình hơi bored"],
+  ["Look-alike words", "me minh noi weekend nay ve que an gio"],
+  ["A mistake", "co the cho minh muon cai charger ko"],
+];
+const data = globalThis.TAGGER_DATA;
+let selected = null, tokens = [], tags = [];
+
+function explain() {
+  const box = $("why");
+  box.replaceChildren();
+  const t = tags[selected];
+  if (!t) {
+    box.append(el("h3", "", "Why this label?"), el("p", "soft", "Choose a word to see which clues decided it."));
+    return;
+  }
+  box.append(el("h3", "", `“${tokens[selected]}” is labeled ${LANG[t.label]}`));
+  box.append(el("p", "soft", `The model gives this ${t.sure > .995 ? "over 99" : Math.round(t.sure * 100)}%. It can be sure and still be wrong.`));
+  const ends = el("div", "ends");
+  const en = el("span", "", "English"), vi = el("span", "", "Vietnamese");
+  en.style.color = "var(--en)"; vi.style.color = "var(--vi)";
+  ends.append(en, vi);
+  box.append(ends);
+  const rows = [...Object.entries(CLUES).map(([k, name]) => [name, t.clues[k]]), ["Starting lean", t.bias]]
+    .filter(([, v]) => Math.abs(v) > .005);
+  const max = Math.max(...rows.map(([, v]) => Math.abs(v)));
+  for (const [name, v] of rows) {
+    const row = el("div", "clue"), track = el("span", "track"), bar = el("i", v > 0 ? "vi" : "en");
+    bar.style.width = `${Math.abs(v) / max * 50}%`;
+    track.setAttribute("role", "img");
+    track.setAttribute("aria-label", `points to ${v > 0 ? "Vietnamese" : "English"}, strength ${Math.abs(v).toFixed(1)}`);
+    track.append(bar);
+    row.append(el("span", "", name), track);
+    box.append(row);
+  }
+}
+
+function choose(i) {
+  selected = i;
+  for (const b of $("tagged").querySelectorAll(".word")) b.setAttribute("aria-pressed", String(Number(b.dataset.i) === i));
+  explain();
+}
+
+function render() {
+  const parts = Tagger.split($("input").value);
+  tokens = parts.filter((p) => p.word).map((p) => p.text);
+  const common = new Set(data.common);
+  const all = data.models.map((m) => Tagger.tagWords(m, tokens, common));
+  tags = all.at(-1);
+
+  const out = $("tagged");
+  out.replaceChildren();
+  let i = 0;
+  for (const p of parts) {
+    if (!p.word) { out.append(el("span", "gap", p.text)); continue; }
+    const b = el("button", "word " + tags[i].label);
+    b.type = "button"; b.dataset.i = i;
+    b.append(el("span", "text", p.text), el("small", "", tags[i].label));
+    b.addEventListener("click", () => choose(Number(b.dataset.i)));
+    out.append(b);
+    i++;
+  }
+  const en = tags.filter((t) => t.label === "EN").length;
+  $("summary").textContent = tokens.length
+    ? `${tokens.length} ${tokens.length === 1 ? "word" : "words"}: ${tokens.length - en} Vietnamese, ${en} English.`
+    : "Type a sentence above, or pick an example, to see its labels.";
+
+  $("compare").hidden = !tokens.length;
+  $("versions").replaceChildren(...data.models.map((m, v) => {
+    const row = el("tr"), head = el("th", "", m.name), cell = el("td");
+    head.scope = "row";
+    tokens.forEach((w, k) => {
+      const label = all[v][k].label, diff = label !== tags[k].label;
+      const s = el("span", `mini ${label}${diff ? " diff" : ""}`);
+      s.append(el("span", "text", w));
+      s.title = `${LANG[label]}${diff ? ", differs from Revision 2" : ""}`;
+      cell.append(s, " ");
+    });
+    row.append(head, cell);
+    return row;
+  }));
+  const firstEnglish = tags.findIndex((t) => t.label === "EN");
+  choose(tokens.length ? Math.max(firstEnglish, 0) : null);
+}
+
+function results() {
+  const table = $("scores"), head = el("tr"), body = el("tbody"), top = el("thead");
+  table.append(el("caption", "", "Share of words labeled correctly"));
+  for (const [k, name] of ["Test", "Words", ...data.models.map((m) => m.name)].entries()) {
+    const th = el("th", k ? "num" : "", name); th.scope = "col"; head.append(th);
+  }
+  top.append(head);
+  for (const t of data.tests) {
+    const row = el("tr"), th = el("th", "", t.name); th.scope = "row";
+    row.append(th, el("td", "num", t.words), ...t.scores.map((s) => el("td", "num", (s * 100).toFixed(1) + "%")));
+    body.append(row);
+  }
+  table.append(top, body);
+  $("misses").replaceChildren(...data.misses.map((m) => {
+    const li = el("li");
+    li.append(el("strong", "", m.word), ` in “${m.sentence}” is ${LANG[m.expected]}, but the model says ${LANG[m.got]}.`);
+    return li;
+  }));
+  if (!data.misses.length) $("misses").append(el("li", "", "None in this small set."));
+}
+
+if (!data || !globalThis.Tagger) {
+  $("summary").textContent = "The model file is missing. Run “python src/export_web.py”, then reload this page.";
+  $("input").disabled = true;
+  $("compare").hidden = true;
+} else {
+  for (const [name, text] of EXAMPLES) {
+    const b = el("button", "", name);
+    b.type = "button";
+    b.addEventListener("click", () => { $("input").value = text; render(); });
+    $("examples").append(b);
+  }
+  $("input").addEventListener("input", render);
+  $("input").value = EXAMPLES[0][1];
+  results();
+  render();
+}
+</script>
+</body>
+</html>

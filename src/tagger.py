@@ -26,7 +26,8 @@ def strip_accents(text):
 
 
 # Revision 2: the 100 most frequent English words (Oxford English Corpus list),
-# plus forms of be/do/have. Chosen from a general list, NOT from test-set errors.
+# plus forms of be/do/have. The words come from a general list, but the idea came
+# from looking at CanVEC errors, so CanVEC is not an unseen test for this version.
 # Some collide with Vietnamese typed without accents (me=mẹ, an=ăn, do=đó, the=thể,
 # no=nó, can=cần); for those the model has to rely on the neighbouring words.
 COMMON_EN = set("""
@@ -77,8 +78,13 @@ def features(model, tokens):
     return [word_features(tokens, i, getattr(model, "use_lexicon", False)) for i in range(len(tokens))]
 
 
+def normalize(text):
+    """One form for accented letters and apostrophes, whatever keyboard typed them."""
+    return unicodedata.normalize("NFC", text).replace("’", "'")
+
+
 def tag(model, sentence):
-    toks = re.findall(r"[\wÀ-ỹ']+", sentence)
+    toks = re.findall(r"[\wÀ-ỹ']+", normalize(sentence))
     preds = model.predict(features(model, toks))
     return list(zip(toks, preds))
 
