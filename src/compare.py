@@ -180,7 +180,7 @@ def main():
     if rev3 and {" ".join(t).lower() for t, _ in rev3}.isdisjoint(" ".join(t).lower() for t in sentences):
         versions += [("Revision 3", rev3, True), ("Revision 4", revision3_data(tr, shorthand=True), True)]
     else:
-        print("Revisions 3 and 4 left out: their real training comments are missing, or this file is part of them.")
+        print("Revisions 3 and 4 left out: this file is part of their training data, or it is missing (run src/real_labels.py rebuild).")
 
     results = [("Always Vietnamese", [["VI"] * len(t) for t in sentences], None)]
     start = time.perf_counter()
